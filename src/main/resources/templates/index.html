@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>MyFlix</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --cyber-blue: #00f2ff;
+            --cyber-magenta: #7E2A53;
+            --dark-bg: #020610;
+            --sidebar-width: 250px;
+            --sidebar-collapsed-width: 80px;
+            --cyber-pink: #ff2d95;
+        }
+
+        body { 
+            background: var(--dark-bg); 
+            color: #fff; 
+            font-family: 'Rajdhani', sans-serif; 
+            margin: 0;
+            display: flex;
+            overflow-x: hidden;
+        }
+
+        /* --- SIDEBAR STYLE --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            background: rgba(5, 15, 25, 0.98);
+            border-right: 2px solid var(--cyber-magenta);
+            position: fixed;
+            padding: 20px;
+            box-sizing: border-box;
+            z-index: 1100;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar.collapsed {
+            width: var(--sidebar-collapsed-width);
+            padding: 20px 10px;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 40px;
+            padding: 0 10px;
+        }
+
+        .sidebar .logo {
+            font-family: 'Orbitron', sans-serif;
+            background: linear-gradient(135deg, var(--cyber-blue) 0%, var(--cyber-magenta) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 22px;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        .sidebar.collapsed .logo, 
+        .sidebar.collapsed .menu-label, 
+        .sidebar.collapsed .item-text {
+            display: none;
+        }
+
+        #toggle-btn {
+            background: none;
+            border: none;
+            color: var(--cyber-blue);
+            font-size: 20px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        #toggle-btn:hover {
+            color: var(--cyber-magenta);
+            text-shadow: 0 0 10px var(--cyber-magenta);
+        }
+
+        .menu-label {
+            color: #444;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin: 20px 0 10px 10px;
+            display: block;
+        }
+
+        .menu-item {
+            padding: 12px 15px;
+            color: #a0c4ff;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            transition: 0.3s;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .menu-item i {
+            min-width: 35px;
+            text-align: center;
+            font-size: 18px;
+            color: var(--cyber-blue);
+        }
+
+        .menu-item:hover {
+            background: rgba(126, 42, 83, 0.2);
+            color: #fff;
+        }
+
+        /* --- MAIN CONTENT STYLE --- */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            flex-grow: 1;
+            min-height: 100vh;
+            background: radial-gradient(circle at top right, rgba(126, 42, 83, 0.1), transparent);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .sidebar.collapsed + .main-content {
+            margin-left: var(--sidebar-collapsed-width);
+        }
+
+        /* --- NAVBAR --- */
+        .navbar { 
+            padding: 0 30px; 
+            height: 70px;
+            background: rgba(2, 6, 16, 0.9);
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid var(--cyber-magenta);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .nav-filters {
+            display: flex;
+            gap: 5px;
+        }
+
+        .dropdown {
+            position: relative;
+            display: inline-block;
+        }
+
+        .dropbtn {
+            background: none;
+            border: none;
+            color: #fff;
+            padding: 10px 12px;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: 0.3s;
+            border-radius: 5px;
+        }
+
+        .dropbtn i {
+            font-size: 10px;
+            color: var(--cyber-blue);
+        }
+
+        .dropdown:hover .dropbtn {
+            background: rgba(126, 42, 83, 0.3);
+            color: var(--cyber-blue);
+        }
+
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            background-color: #0a121a;
+            box-shadow: 0px 8px 16px rgba(0,0,0,0.8);
+            z-index: 1;
+            border: 1px solid var(--cyber-magenta);
+            border-radius: 8px;
+            margin-top: 5px;
+            padding: 10px;
+        }
+
+        /* Lebar diperbesar untuk menampung banyak negara */
+        .dropdown-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            min-width: 500px;
+        }
+
+        .dropdown-list {
+            min-width: 180px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .dropdown-content a {
+            color: #ccc;
+            padding: 8px 12px;
+            text-decoration: none;
+            font-size: 13px;
+            transition: 0.3s;
+            border-radius: 4px;
+            white-space: nowrap;
+        }
+
+        .dropdown-content a:hover {
+            background: var(--cyber-magenta);
+            color: #fff;
+        }
+
+        .dropdown:hover .dropdown-content {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        /* --- SEARCH BOX --- */
+        .nav-right-container {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .search-box {
+            position: relative;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 5px 15px;
+            display: flex;
+            align-items: center;
+            transition: 0.3s;
+            backdrop-filter: blur(5px);
+        }
+
+        .search-box input {
+            background: none;
+            border: none;
+            color: #fff;
+            padding: 5px 10px 5px 0;
+            outline: none;
+            font-family: 'Rajdhani', sans-serif;
+            width: 180px;
+        }
+
+        .nav-icon {
+            color: var(--cyber-blue);
+            font-size: 20px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--cyber-blue);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            border-left: 1px solid rgba(0, 242, 255, 0.3);
+            padding-left: 15px;
+        }
+
+        /* --- HERO SECTION --- */
+        .hero-container {
+            position: relative;
+            margin: 30px 40px;
+            height: 450px;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid rgba(0, 242, 255, 0.3);
+        }
+
+        .hero-slide {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+            display: flex;
+            align-items: center;
+        }
+
+        .hero-slide.active { opacity: 1; z-index: 5; }
+
+        .hero-bg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .hero-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to right, #020610 15%, rgba(2, 6, 16, 0.4) 50%, transparent 100%);
+            z-index: 2;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 10;
+            padding: 0 60px;
+            max-width: 600px;
+        }
+
+        .trending-tag {
+            color: var(--cyber-blue);
+            font-weight: bold;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-size: 14px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .hero-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 48px;
+            margin: 10px 0;
+            color: #fff;
+            text-transform: uppercase;
+            line-height: 1.1;
+        }
+
+        .hero-meta {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 20px;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .hero-rating { color: var(--cyber-pink); }
+
+        .hero-desc {
+            color: #ccc;
+            font-size: 16px;
+            line-height: 1.5;
+            margin-bottom: 30px;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .hero-btns { display: flex; gap: 15px; }
+        .btn-main {
+            padding: 12px 30px;
+            border-radius: 5px;
+            font-family: 'Orbitron';
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            transition: 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-play { background: var(--cyber-blue); color: var(--dark-bg); }
+        .btn-list { background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+        .btn-play:hover { box-shadow: 0 0 15px var(--cyber-blue); transform: scale(1.05); }
+
+        /* --- MOVIE GRID --- */
+        .movie-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); 
+            gap: 25px; 
+            padding: 20px 40px 40px; 
+        }
+
+        .card { 
+            background: #0a121a; 
+            border-radius: 12px; 
+            overflow: hidden; 
+            transition: 0.4s; 
+            border: 1px solid rgba(126, 42, 83, 0.3);
+            position: relative;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card:hover { 
+            transform: scale(1.05); 
+            border-color: var(--cyber-blue); 
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.3); 
+        }
+
+        .card img { 
+            width: 100%; 
+            aspect-ratio: 2/3; 
+            object-fit: cover; 
+            background: #1a1a1a; 
+        }
+
+        .card-info { 
+            padding: 15px; 
+            text-align: center; 
+            background: #0a121a; 
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        .card-info h3 {
+            font-size: 14px;
+            margin: 5px 0;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            height: 36px;
+            line-height: 1.3;
+        }
+
+        .rating { color: var(--cyber-pink); text-shadow: 0 0 8px rgba(255, 45, 149, 0.6); margin-bottom: 10px; }
+        
+        .btn-card-add {
+            background: transparent;
+            border: 1px solid var(--cyber-blue);
+            color: var(--cyber-blue);
+            font-family: 'Orbitron';
+            font-size: 10px;
+            padding: 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+            transition: 0.3s;
+            text-transform: uppercase;
+        }
+
+        .btn-card-add:hover {
+            background: var(--cyber-blue);
+            color: #000;
+        }
+
+        h2.section-label { margin: 30px 40px 0; color: var(--cyber-blue); font-family: 'Orbitron'; font-size: 22px; }
+
+        /* --- PAGINATION --- */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin: 50px 0;
+            font-family: 'Orbitron', sans-serif;
+            flex-wrap: wrap;
+        }
+
+        .page-item {
+            text-decoration: none;
+            color: #fff;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--cyber-magenta);
+            padding: 10px 18px;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: 0.3s;
+            font-weight: bold;
+        }
+
+        .page-item:hover, .page-item.active {
+            background: var(--cyber-magenta);
+            box-shadow: 0 0 15px var(--cyber-magenta);
+            color: #fff;
+            border-color: var(--cyber-blue);
+        }
+
+        .page-item.disabled {
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar" id="mySidebar">
+        <div class="logo-section">
+            <a href="/" class="logo">MYFLIX</a>
+            <button id="toggle-btn" onclick="toggleSidebar()">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+        </div>
+        
+        <span class="menu-label">Menu Utama</span>
+        <a href="/" class="menu-item"><i class="fa-solid fa-house"></i> <span class="item-text">Home</span></a>
+        <a th:href="@{/(sort_by='popularity.desc')}" class="menu-item"><i class="fa-solid fa-fire"></i> <span class="item-text">Trending</span></a>
+        <a th:href="@{/(sort_by='vote_average.desc')}" class="menu-item"><i class="fa-solid fa-star"></i> <span class="item-text">Top Rated</span></a>
+        
+        <span class="menu-label">Library</span>
+        <a href="/watchlist" class="menu-item"><i class="fa-solid fa-heart"></i> <span class="item-text">Watchlist</span></a>
+        <a href="/settings" class="menu-item"><i class="fa-solid fa-gear"></i> <span class="item-text">Settings</span></a>
+    </div>
+
+    <div class="main-content">
+        <div class="navbar">
+            <div class="nav-filters">
+                <div class="dropdown">
+                    <button class="dropbtn">GENRE <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="dropdown-content">
+                        <div class="dropdown-grid">
+                            <a th:href="@{/(genre='28', sort_by=${selectedSort}, region=${selectedRegion}, year=${selectedYear})}">Action</a>
+                            <a th:href="@{/(genre='12', sort_by=${selectedSort}, region=${selectedRegion}, year=${selectedYear})}">Adventure</a>
+                            <a th:href="@{/(genre='16', sort_by=${selectedSort}, region=${selectedRegion}, year=${selectedYear})}">Animation</a>
+                            <a th:href="@{/(genre='35', sort_by=${selectedSort}, region=${selectedRegion}, year=${selectedYear})}">Comedy</a>
+                            <a th:href="@{/(genre='80', sort_by=${selectedSort}, region=${selectedRegion}, year=${selectedYear})}">Crime</a>
+                            <a th:href="@{/(genre='99', sort_by=${selectedSort}, region=${selectedRegion}, year=${selectedYear})}">Documentary</a>
+                            <a th:href="@{/(genre='18', sort_by=${selectedSort}, region=${selectedRegion}, year=${selectedYear})}">Drama</a>
+                            <a th:href="@{/(genre='10751', sort_by=${selectedSort}, region=${selectedRegion}, year=${selectedYear})}">Family</a>
+                            <a th:href="@{/(genre='14', sort_by=${selectedSort}, region=${selectedRegion}, year=${selectedYear})}">Fantasy</a>
+                            <a th:href="@{/(genre='36', sort_by=${selectedSort}, region=${selectedRegion}, year=${selectedYear})}">History</a>
+                            <a th:href="@{/(genre='27', sort_by=${selectedSort}, region=${selectedRegion}, year=${selectedYear})}">Horror</a>
+                            <a th:href="@{/(genre='10402', sort_by=${selectedSort}, region=${selectedRegion}, year=${selectedYear})}">Music</a>
+                            <a th:href="@{/(genre='9648', sort_by=${selectedSort}, region=${selectedRegion}, year=${selectedYear})}">Mystery</a>
+                            <a th:href="@{/(genre='10749', sort_by=${selectedSort}, region=${selectedRegion}, year=${selectedYear})}">Romance</a>
+                            <a th:href="@{/(genre='878', sort_by=${selectedSort}, region=${selectedRegion}, year=${selectedYear})}">Sci-Fi</a>
+                            <a th:href="@{/(genre='53', sort_by=${selectedSort}, region=${selectedRegion}, year=${selectedYear})}">Thriller</a>
+                            <a th:href="@{/(genre='10752', sort_by=${selectedSort}, region=${selectedRegion}, year=${selectedYear})}">War</a>
+                            <a th:href="@{/(genre='37', sort_by=${selectedSort}, region=${selectedRegion}, year=${selectedYear})}">Western</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dropdown">
+                    <button class="dropbtn">POPULER <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="dropdown-content">
+                        <div class="dropdown-list">
+                            <a th:href="@{/(sort_by='popularity.desc', genre=${selectedGenre}, region=${selectedRegion}, year=${selectedYear})}">Terpopuler</a>
+                            <a th:href="@{/(sort_by='vote_average.desc', genre=${selectedGenre}, region=${selectedRegion}, year=${selectedYear})}">Rating Tertinggi</a>
+                            <a th:href="@{/(sort_by='primary_release_date.desc', genre=${selectedGenre}, region=${selectedRegion}, year=${selectedYear})}">Baru Diupload</a>
+                            <a th:href="@{/(sort_by='vote_count.desc', genre=${selectedGenre}, region=${selectedRegion}, year=${selectedYear})}">Paling Banyak Dilihat</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dropdown">
+                    <button class="dropbtn">NEGARA <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="dropdown-content">
+                        <div class="dropdown-grid">
+                            <a th:href="@{/(region='AR', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">Argentina</a>
+                            <a th:href="@{/(region='AU', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">Australia</a>
+                            <a th:href="@{/(region='BE', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">Belgium</a>
+                            <a th:href="@{/(region='BR', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">Brazil</a>
+                            <a th:href="@{/(region='CA', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">Canada</a>
+                            <a th:href="@{/(region='CN', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">China</a>
+                            <a th:href="@{/(region='FR', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">France</a>
+                            <a th:href="@{/(region='DE', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">Germany</a>
+                            <a th:href="@{/(region='HK', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">Hong Kong</a>
+                            <a th:href="@{/(region='IN', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">India</a>
+                            <a th:href="@{/(region='ID', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">Indonesia</a>
+                            <a th:href="@{/(region='IT', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">Italy</a>
+                            <a th:href="@{/(region='JP', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">Japan</a>
+                            <a th:href="@{/(region='KR', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">Korea</a>
+                            <a th:href="@{/(region='MY', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">Malaysia</a>
+                            <a th:href="@{/(region='MX', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">Mexico</a>
+                            <a th:href="@{/(region='PH', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">Philippines</a>
+                            <a th:href="@{/(region='RU', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">Russia</a>
+                            <a th:href="@{/(region='ES', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">Spain</a>
+                            <a th:href="@{/(region='TH', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">Thailand</a>
+                            <a th:href="@{/(region='GB', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">UK</a>
+                            <a th:href="@{/(region='US', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">USA</a>
+                            <a th:href="@{/(region='VN', genre=${selectedGenre}, sort_by=${selectedSort}, year=${selectedYear})}">Vietnam</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dropdown">
+                    <button class="dropbtn">TAHUN <span th:text="${selectedYear != null ? ': ' + selectedYear : ''}"></span> <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="dropdown-content">
+                        <div class="dropdown-grid" style="min-width: 320px; grid-template-columns: repeat(4, 1fr);">
+                            <a th:href="@{/(genre=${selectedGenre}, sort_by=${selectedSort}, region=${selectedRegion})}" style="grid-column: span 4; text-align: center; border-bottom: 1px solid #333;">Semua Tahun</a>
+                            
+                            <th:block th:each="y : ${yearsList}">
+                                <a th:href="@{/(year=${y}, genre=${selectedGenre}, sort_by=${selectedSort}, region=${selectedRegion})}" th:text="${y}"></a>
+                            </th:block>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="nav-right-container">
+                <form action="/" method="get" class="search-box">
+                    <input type="text" name="search" th:value="${selectedSearch}" placeholder="Cari film favoritmu...">
+                    <button type="submit" style="background:none; border:none; color:var(--cyber-blue); cursor:pointer;">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </button>
+                </form>
+                
+                <div class="user-profile">
+                    <span id="profile-header-name" th:text="${session.profileName != null ? session.profileName : 'Cyber_User_01'}">Cyber_User_01</span>
+                    <i class="fa-solid fa-circle-user nav-icon" style="font-size: 30px;"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="hero-container" id="heroSlider" th:if="${currentPage == 1 and movies != null}">
+            <div th:each="m, iterStat : ${movies}" th:if="${iterStat.index < 5}" 
+                 th:classappend="${iterStat.first} ? 'active' : ''" class="hero-slide">
+                <img class="hero-bg" th:src="${m.backdrop_path != null ? 'https://image.tmdb.org/t/p/original' + m.backdrop_path : 'https://via.placeholder.com/1920x1080?text=No+Backdrop'}">
+                <div class="hero-overlay"></div>
+                <div class="hero-content">
+                    <span class="trending-tag">#Trending Week</span>
+                    <h1 class="hero-title" th:text="${m.title}">Movie Title</h1>
+                    <div class="hero-meta">
+                        <span class="hero-rating"><i class="fa-solid fa-star"></i> <span th:text="${m.vote_average != null ? #numbers.formatDecimal(m.vote_average, 1, 1) : '0.0'}"></span></span>
+                        <span th:text="${m.release_date != null and #strings.length(m.release_date) >= 4 ? #strings.substring(m.release_date,0,4) : 'N/A'}"></span>
+                        <span>HD</span>
+                    </div>
+                    <p class="hero-desc" th:text="${m.overview}">Deskripsi film...</p>
+                    <div class="hero-btns">
+                        <a th:href="@{'/movie/' + ${m.id}}" class="btn-main btn-play"><i class="fa-solid fa-circle-info"></i> DETAILS</a>
+                        <button type="button" class="btn-main btn-list" 
+                                th:onclick="addToWatchlist([[${m.id}]], [[${m.title}]], [[${m.poster_path}]], [[${m.vote_average}]], this)">
+                            <i class="fa-solid fa-plus"></i> MY LIST
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="section-label" th:text="${selectedSearch != null ? 'Search Results for: ' + selectedSearch : 'Explore Movies >>'}">Explore Movies >></h2>
+
+        <div class="movie-grid">
+            <div th:each="m : ${movies}">
+                <div class="card">
+                    <a th:href="@{'/movie/' + ${m.id}}">
+                        <img th:src="${m.poster_path != null ? 'https://image.tmdb.org/t/p/w500' + m.poster_path : 'https://via.placeholder.com/500x750?text=No+Poster'}">
+                    </a>
+                    <div class="card-info">
+                        <h3 th:text="${m.title}"></h3>
+                        <div class="rating">
+                            <i class="fa-solid fa-star"></i> 
+                            <span th:text="${m.vote_average != null ? #numbers.formatDecimal(m.vote_average, 1, 1) : '0.0'}"></span>
+                        </div>
+                        
+                        <button type="button" class="btn-card-add" 
+                                th:onclick="addToWatchlist([[${m.id}]], [[${m.title}]], [[${m.poster_path}]], [[${m.vote_average}]], this)">
+                            <i class="fa-solid fa-plus"></i> WATCHLIST
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="pagination" th:if="${totalPages > 1}">
+            <a th:href="@{/(sort_by=${selectedSort}, genre=${selectedGenre}, region=${selectedRegion}, year=${selectedYear}, search=${selectedSearch}, page=1)}" 
+               class="page-item" th:classappend="${currentPage == 1} ? 'disabled' : ''"><i class="fa-solid fa-angles-left"></i></a>
+
+            <a th:href="@{/(sort_by=${selectedSort}, genre=${selectedGenre}, region=${selectedRegion}, year=${selectedYear}, search=${selectedSearch}, page=${currentPage - 1})}" 
+               class="page-item" th:classappend="${currentPage <= 1} ? 'disabled' : ''"><i class="fa-solid fa-angle-left"></i></a>
+
+            <th:block th:each="i : ${#numbers.sequence((currentPage > 3 ? currentPage - 2 : 1), (totalPages > currentPage + 2 ? currentPage + 2 : totalPages))}">
+                <a th:href="@{/(sort_by=${selectedSort}, genre=${selectedGenre}, region=${selectedRegion}, year=${selectedYear}, search=${selectedSearch}, page=${i})}" 
+                    class="page-item" th:classappend="${i == currentPage} ? 'active' : ''" th:text="${i}"></a>
+            </th:block>
+
+            <a th:href="@{/(sort_by=${selectedSort}, genre=${selectedGenre}, region=${selectedRegion}, year=${selectedYear}, search=${selectedSearch}, page=${currentPage + 1})}" 
+               class="page-item" th:classappend="${currentPage >= totalPages} ? 'disabled' : ''"><i class="fa-solid fa-angle-right"></i></a>
+
+            <a th:href="@{/(sort_by=${selectedSort}, genre=${selectedGenre}, region=${selectedRegion}, year=${selectedYear}, search=${selectedSearch}, page=${totalPages})}" 
+               class="page-item" th:classappend="${currentPage == totalPages} ? 'disabled' : ''"><i class="fa-solid fa-angles-right"></i></a>
+        </div>
+    </div>
+
+    <script>
+        function addToWatchlist(id, title, posterPath, voteAverage, btn) {
+            let watchlist = JSON.parse(localStorage.getItem('myWatchlist')) || [];
+            const isExists = watchlist.some(movie => movie.id == id);
+
+            if (!isExists) {
+                watchlist.push({ id, title, posterPath, voteAverage });
+                localStorage.setItem('myWatchlist', JSON.stringify(watchlist));
+                if(btn) {
+                    btn.innerHTML = '<i class="fa-solid fa-check"></i> ADDED';
+                    btn.style.borderColor = '#00ff00';
+                    btn.style.color = '#00ff00';
+                }
+            } else {
+                if(btn) {
+                    btn.innerHTML = '<i class="fa-solid fa-circle-info"></i> IN LIST';
+                }
+            }
+        }
+
+        function syncProfileName() {
+            const savedName = localStorage.getItem('myflix_profileName');
+            const headerElement = document.getElementById('profile-header-name');
+            if (savedName && headerElement.innerText === 'Cyber_User_01') {
+                headerElement.innerText = savedName;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', syncProfileName);
+
+        function toggleSidebar() { 
+            document.getElementById('mySidebar').classList.toggle('collapsed'); 
+        }
+        
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.hero-slide');
+        function nextSlide() {
+            if(slides.length > 0) {
+                slides[currentSlide].classList.remove('active');
+                currentSlide = (currentSlide + 1) % slides.length;
+                slides[currentSlide].classList.add('active');
+            }
+        }
+        if(slides.length > 1) setInterval(nextSlide, 5000);
+    </script>
+</body>
+</html>

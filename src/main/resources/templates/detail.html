@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title th:text="${m.title} + ' - MyFlix Detail'"></title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --cyber-blue: #00f2ff;
+            --cyber-magenta: #7E2A53;
+            --dark-bg: #020610;
+            --cyber-pink: #ff2d95;
+        }
+
+        body { 
+            background: var(--dark-bg); 
+            color: #fff; 
+            font-family: 'Rajdhani', sans-serif; 
+            margin: 0; 
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Background Backdrop dengan Blur */
+        .backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background-size: cover;
+            background-position: center;
+            filter: brightness(0.2) blur(15px);
+            z-index: -1;
+            transform: scale(1.1);
+        }
+
+        .container { 
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 80px 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .main-info {
+            display: flex; 
+            gap: 60px; 
+            margin-bottom: 60px;
+        }
+
+        .poster-wrapper {
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .poster { 
+            width: 350px; 
+            border-radius: 20px; 
+            border: 2px solid var(--cyber-magenta);
+            box-shadow: 0 0 30px rgba(126, 42, 83, 0.4); 
+            transition: 0.5s;
+        }
+        
+        .poster:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 40px var(--cyber-magenta);
+        }
+
+        .info { flex: 1; }
+
+        h1 { 
+            font-family: 'Orbitron', sans-serif;
+            color: var(--cyber-blue); 
+            text-shadow: 0 0 15px rgba(0, 242, 255, 0.5); 
+            font-size: 45px; 
+            margin: 0 0 5px 0;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .tagline { 
+            font-style: italic; 
+            color: var(--cyber-magenta); 
+            font-size: 20px;
+            margin-bottom: 25px; 
+            font-weight: bold;
+            display: block;
+        }
+
+        .genres {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .genre-badge {
+            background: rgba(0, 242, 255, 0.1);
+            border: 1px solid var(--cyber-blue);
+            color: var(--cyber-blue);
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .rating {
+            font-size: 24px;
+            margin-bottom: 25px;
+            color: var(--cyber-pink);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Tombol Action */
+        .action-area {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .btn-watchlist {
+            background: var(--cyber-pink);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: 0.3s;
+            text-transform: uppercase;
+        }
+
+        .btn-watchlist:hover {
+            background: #ff0077;
+            box-shadow: 0 0 20px rgba(255, 45, 149, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .overview { 
+            line-height: 1.8; 
+            font-size: 19px; 
+            color: #ccc;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 25px;
+            border-radius: 15px;
+            border-left: 4px solid var(--cyber-magenta);
+            margin-bottom: 30px;
+        }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 18px;
+        }
+
+        .meta-item i { color: var(--cyber-blue); width: 25px; text-align: center; }
+
+        .section-title {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--cyber-blue);
+            border-bottom: 2px solid var(--cyber-magenta);
+            padding-bottom: 10px;
+            margin: 40px 0 25px 0;
+            font-size: 24px;
+            text-transform: uppercase;
+        }
+
+        .video-container {
+            position: relative;
+            padding-bottom: 56.25%; /* 16:9 */
+            height: 0;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 2px solid var(--cyber-magenta);
+            box-shadow: 0 0 30px rgba(126, 42, 83, 0.3);
+        }
+
+        .video-container iframe {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%; border: none;
+        }
+
+        .related-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 20px;
+        }
+
+        .related-card {
+            text-decoration: none;
+            color: white;
+            transition: 0.3s;
+        }
+
+        .related-card img {
+            width: 100%;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .related-card:hover { transform: translateY(-10px); }
+        .related-card:hover img { border-color: var(--cyber-blue); }
+
+        .back-btn { 
+            display: inline-block; 
+            padding: 12px 30px; 
+            background: transparent;
+            color: var(--cyber-blue); 
+            font-weight: bold; 
+            text-decoration: none; 
+            border-radius: 50px; 
+            border: 2px solid var(--cyber-blue);
+            transition: 0.3s;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+        }
+
+        .back-btn:hover { 
+            background: var(--cyber-blue); 
+            color: #000;
+            box-shadow: 0 0 20px var(--cyber-blue);
+        }
+
+        @media (max-width: 900px) {
+            .main-info { flex-direction: column; align-items: center; }
+            .poster { width: 100%; max-width: 300px; }
+            .meta-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="backdrop" th:style="'background-image: url(https://image.tmdb.org/t/p/original' + ${m.backdrop_path} + ');'"></div>
+
+<div class="container">
+    <a href="/" class="back-btn" style="margin-bottom: 40px;">
+        <i class="fa-solid fa-arrow-left"></i> RETURN TO HOMEPAGE
+    </a>
+
+    <div class="main-info">
+        <div class="poster-wrapper">
+            <img class="poster" 
+                 th:src="${m.poster_path != null ? 'https://image.tmdb.org/t/p/w500' + m.poster_path : 'https://via.placeholder.com/500x750?text=No+Image'}" 
+                 alt="Movie Poster" />
+        </div>
+        
+        <div class="info">
+            <h1 th:text="${m.title}">Movie Title</h1>
+            <p class="tagline" th:text="${m.tagline}"></p>
+            
+            <div class="genres">
+                <span class="genre-badge" th:each="genre : ${m.genres}" th:text="${genre.name}"></span>
+            </div>
+
+            <div class="rating">
+                <i class="fa-solid fa-star"></i> 
+                <span th:text="${m.vote_average != null ? #numbers.formatDecimal(m.vote_average, 1, 1) : '0.0'}">8.5</span> 
+            </div>
+
+            <div class="action-area">
+                <button type="button" class="btn-watchlist" 
+                        th:onclick="addToWatchlist([[${m.id}]], [[${m.title}]], [[${m.poster_path}]], [[${m.vote_average}]])">
+                    <i class="fa-solid fa-bookmark"></i> Add to Watchlist
+                </button>
+            </div>
+            
+            <p class="overview" th:text="${m.overview}">Movie overview text goes here...</p>
+            
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <i class="fa-solid fa-calendar-days"></i>
+                    <span><strong>Release:</strong> <span th:text="${m.release_date}"></span></span>
+                </div>
+                <div class="meta-item">
+                    <i class="fa-solid fa-clock"></i>
+                    <span><strong>Duration:</strong> <span th:text="${m.runtime + ' Min'}"></span></span>
+                </div>
+                <div class="meta-item">
+                    <i class="fa-solid fa-money-bill-wave"></i>
+                    <span><strong>Budget:</strong> 
+                        <span th:text="${m.budget != 0 ? '$' + #numbers.formatDecimal(m.budget, 0, 'COMMA', 0, 'POINT') : 'N/A'}"></span>
+                    </span>
+                </div>
+                <div class="meta-item">
+                    <i class="fa-solid fa-film"></i>
+                    <span><strong>Status:</strong> <span th:text="${m.status}"></span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div th:if="${m.videos != null and !m.videos.results.isEmpty()}">
+        <h2 class="section-title">OFFICIAL TRAILER</h2>
+        <div class="video-container">
+            <iframe th:src="'https://www.youtube.com/embed/' + ${m.videos.results[0].key}" 
+                    allowfullscreen title="YouTube video player"></iframe>
+        </div>
+    </div>
+
+    <div th:if="${relatedMovies != null and !relatedMovies.isEmpty()}">
+        <h2 class="section-title">SIMILAR MOVIES >></h2>
+        <div class="related-grid">
+            <a th:each="rm : ${relatedMovies}" th:href="@{'/movie/' + ${rm.id}}" class="related-card">
+                <img th:src="${rm.poster_path != null ? 'https://image.tmdb.org/t/p/w342' + rm.poster_path : 'https://via.placeholder.com/342x513?text=No+Image'}" alt="Poster">
+                <p style="font-size: 14px; margin-top: 10px; font-weight: bold;" th:text="${rm.title}"></p>
+                <div style="color: var(--cyber-pink); font-size: 12px; font-family: 'Orbitron';">
+                    <i class="fa-solid fa-star"></i> 
+                    <span th:text="${rm.vote_average != null ? #numbers.formatDecimal(rm.vote_average, 1, 1) : '0.0'}"></span>
+                </div>
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+    function addToWatchlist(id, title, posterPath, voteAverage) {
+        // 1. Ambil data lama dari LocalStorage (atau array kosong jika belum ada)
+        let watchlist = JSON.parse(localStorage.getItem('myWatchlist')) || [];
+
+        // 2. Cek apakah film sudah ada di dalam list (berdasarkan ID)
+        const isExists = watchlist.some(movie => movie.id == id);
+
+        if (!isExists) {
+            // 3. Masukkan objek film baru
+            watchlist.push({
+                id: id,
+                title: title,
+                posterPath: posterPath,
+                voteAverage: voteAverage
+            });
+
+            // 4. Simpan kembali ke LocalStorage
+            localStorage.setItem('myWatchlist', JSON.stringify(watchlist));
+            alert('Success! Movie added to your cyberpunk watchlist.');
+        } else {
+            alert('This movie is already in your watchlist.');
+        }
+
+        // 5. Redirect ke halaman watchlist
+        window.location.href = '/watchlist';
+    }
+</script>
+
+</body>
+</html>
